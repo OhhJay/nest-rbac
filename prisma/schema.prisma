@@ -1,0 +1,78 @@
+datasource db {
+  provider = "mysql" // or "postgres" / "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Role {
+  id          Int        @id @default(autoincrement())
+  name        String     @db.VarChar(255)
+  description String?    @db.Text
+
+  permissions Permission[] @relation("PermissionToRole")
+
+  @@unique([name])
+  SubjectRole SubjectRole[]
+}
+
+model Permission {
+  id          Int        @id @default(autoincrement())
+  name        String     @db.VarChar(255) 
+  description String?    @db.Text
+
+  module    Module? @relation(fields: [module_id], references: [id])
+  module_id Int?
+
+  roles Role[] @relation("PermissionToRole")
+
+  @@unique([name])
+  @@index([module_id])
+  SubjectPermission SubjectPermission[]
+}
+
+model PermissionToRole {
+  permissionId Int
+  roleId       Int
+
+  @@unique([permissionId, roleId], map: "_PermissionToRole_unique")
+  @@index([roleId], map: "_PermissionToRole_role_index")
+  @@map("_PermissionToRole")
+}
+
+model SubjectRole {
+  id          Int    @id @default(autoincrement())
+  subjectId   String
+  subjectType String
+  roleId      Int
+
+
+  role Role @relation(fields: [roleId], references: [id])
+
+  @@unique([subjectId, subjectType, roleId])
+  @@index([subjectType, subjectId])
+  @@index([roleId])
+}
+
+model SubjectPermission {
+  id           Int    @id @default(autoincrement())
+  subjectId    String
+  subjectType  String
+  permissionId Int
+  isActive     Int    @default(1)
+
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([subjectId, subjectType, permissionId])
+  @@index([subjectType, subjectId])
+  @@index([permissionId])
+}
+
+model Module {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique @db.VarChar(255)
+  startDate   DateTime?
+  permissions Permission[]
+}
